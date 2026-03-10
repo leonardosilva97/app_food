@@ -1,0 +1,38 @@
+/* App specific styles */
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Focus styles */
+*:focus-visible {
+  outline: 2px solid #E53935;
+  outline-offset: 2px;
+}
+
+/* Button active states */
+button:active {
+  transform: scale(0.98);
+}
+
+/* Input placeholder color */
+input::placeholder,
+textarea::placeholder {
+  color: #9CA3AF;
+}
+
+/* Disable text selection on interactive elements */
+button,
+[role="button"] {
+  user-select: none;
+}
+
+/* Prevent zoom on input focus (iOS) */
+@media screen and (max-width: 768px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
