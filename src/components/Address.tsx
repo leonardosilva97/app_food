@@ -1,128 +1,26 @@
-import { useState, useEffect } from 'react';
-import { useApp } from '@/context/AppContext';
+import { useAddressForm } from '@/hooks/useAddressForm';
+import { formatCep, formatCurrency } from '@/lib/formatters';
 import { ArrowLeft, MapPin, Store, Search, ChevronRight, Loader2 } from 'lucide-react';
 import { storeInfo } from '@/data/products';
-import type { Address as AddressType } from '@/types';
-
-interface ViaCepResponse {
-  cep: string;
-  logradouro: string;
-  complemento: string;
-  bairro: string;
-  localidade: string;
-  uf: string;
-  erro?: boolean;
-}
 
 export function Address() {
-  const { state, navigateTo, setDeliveryMethod, setAddress, cartTotal } = useApp();
-  
-  const [method, setMethod] = useState<'delivery' | 'pickup'>(state.deliveryMethod);
-  const [cep, setCep] = useState('');
-  const [addressForm, setAddressForm] = useState<Partial<AddressType>>({
-    cep: '',
-    street: '',
-    number: '',
-    complement: '',
-    neighborhood: '',
-    city: '',
-  });
-  const [showAddressForm, setShowAddressForm] = useState(false);
-  const [isLoadingCep, setIsLoadingCep] = useState(false);
-  const [cepError, setCepError] = useState<string | null>(null);
-
-  // Função para buscar CEP na API ViaCEP
-  const fetchAddressByCep = async (cepValue: string) => {
-    const cleanCep = cepValue.replace(/\D/g, '');
-    
-    if (cleanCep.length !== 8) {
-      return;
-    }
-
-    setIsLoadingCep(true);
-    setCepError(null);
-
-    try {
-      const response = await fetch(`https://viacep.com.br/ws/${cleanCep}/json/`);
-      const data: ViaCepResponse = await response.json();
-
-      if (data.erro) {
-        setCepError('CEP não encontrado');
-        setIsLoadingCep(false);
-        return;
-      }
-
-      // Preencher o formulário com os dados retornados
-      setAddressForm({
-        cep: cleanCep,
-        street: data.logradouro || '',
-        neighborhood: data.bairro || '',
-        city: data.localidade || '',
-        complement: '',
-        number: '',
-      });
-
-      // Mostrar o formulário automaticamente
-      setShowAddressForm(true);
-      setCepError(null);
-    } catch (error) {
-      setCepError('Erro ao buscar CEP. Tente novamente.');
-      console.error('Erro ao buscar CEP:', error);
-    } finally {
-      setIsLoadingCep(false);
-    }
-  };
-
-  // Buscar CEP automaticamente quando tiver 8 dígitos (apenas na tela inicial)
-  useEffect(() => {
-    const cleanCep = cep.replace(/\D/g, '');
-    if (cleanCep.length === 8 && !showAddressForm) {
-      const timeoutId = setTimeout(() => {
-        fetchAddressByCep(cleanCep);
-      }, 500); // Aguardar 500ms após parar de digitar
-
-      return () => clearTimeout(timeoutId);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cep, showAddressForm]);
-
-  const handleBack = () => {
-    navigateTo('cart');
-  };
-
-  const handleAdvance = () => {
-    if (method === 'delivery' && !showAddressForm) {
-      // Validar CEP e buscar endereço
-      const cleanCep = cep.replace(/\D/g, '');
-      if (cleanCep.length === 8) {
-        fetchAddressByCep(cleanCep);
-      }
-      return;
-    }
-
-    if (method === 'delivery') {
-      // Garantir que o CEP está incluído no endereço
-      const completeAddress: AddressType = {
-        ...addressForm,
-        cep: cep.replace(/\D/g, ''),
-      } as AddressType;
-      setAddress(completeAddress);
-    } else {
-      setAddress(null);
-    }
-    setDeliveryMethod(method);
-    navigateTo('confirmation');
-  };
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(price);
-  };
-
-  const deliveryFee = method === 'delivery' ? 5.0 : 0;
-  const total = cartTotal + deliveryFee;
+  const {
+    method,
+    cep,
+    addressForm,
+    showAddressForm,
+    isLoadingCep,
+    cepError,
+    cartTotal,
+    deliveryFee,
+    total,
+    canAdvance,
+    handleBack,
+    handleAdvance,
+    handleMethodChange,
+    handleCepChange,
+    updateField,
+  } = useAddressForm();
 
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col animate-in slide-in-from-right duration-300">
@@ -142,11 +40,7 @@ export function Address() {
         {/* Delivery Method Selection */}
         <div className="grid grid-cols-2 gap-3">
           <button
-            onClick={() => {
-              setMethod('delivery');
-              setShowAddressForm(false);
-              setCepError(null);
-            }}
+            onClick={() => handleMethodChange('delivery')}
             className={`p-4 rounded-xl border-2 transition-all duration-200 ${
               method === 'delivery'
                 ? 'border-red-500 bg-red-50'
@@ -161,7 +55,7 @@ export function Address() {
           </button>
 
           <button
-            onClick={() => setMethod('pickup')}
+            onClick={() => handleMethodChange('pickup')}
             className={`p-4 rounded-xl border-2 transition-all duration-200 ${
               method === 'pickup'
                 ? 'border-red-500 bg-red-50'
@@ -187,12 +81,8 @@ export function Address() {
                   <div className="relative">
                     <input
                       type="text"
-                      value={cep.replace(/\D/g, '').replace(/(\d{5})(\d{3})/, '$1-$2')}
-                      onChange={(e) => {
-                        const cleanValue = e.target.value.replace(/\D/g, '').slice(0, 8);
-                        setCep(cleanValue);
-                        setCepError(null);
-                      }}
+                      value={formatCep(cep)}
+                      onChange={(e) => handleCepChange(e.target.value)}
                       placeholder="00000-000"
                       className={`w-full px-4 py-3 pl-11 border rounded-xl
                                  focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500
@@ -212,7 +102,7 @@ export function Address() {
                   {cepError && (
                     <p className="mt-2 text-sm text-red-600">{cepError}</p>
                   )}
-                  {!cepError && cep.replace(/\D/g, '').length === 8 && !isLoadingCep && (
+                  {!cepError && cep.length === 8 && !isLoadingCep && (
                     <p className="mt-2 text-sm text-green-600">CEP encontrado! Preencha os dados abaixo.</p>
                   )}
                 </div>
@@ -232,14 +122,8 @@ export function Address() {
                   </label>
                   <input
                     type="text"
-                    value={cep.replace(/\D/g, '').replace(/(\d{5})(\d{3})/, '$1-$2')}
-                    onChange={(e) => {
-                      const cleanValue = e.target.value.replace(/\D/g, '').slice(0, 8);
-                      setCep(cleanValue);
-                      if (cleanValue.length === 8) {
-                        fetchAddressByCep(cleanValue);
-                      }
-                    }}
+                    value={formatCep(cep)}
+                    onChange={(e) => handleCepChange(e.target.value)}
                     placeholder="00000-000"
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl
                                focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
@@ -253,7 +137,7 @@ export function Address() {
                   <input
                     type="text"
                     value={addressForm.street}
-                    onChange={(e) => setAddressForm({ ...addressForm, street: e.target.value })}
+                    onChange={(e) => updateField('street', e.target.value)}
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl
                                focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                   />
@@ -267,7 +151,7 @@ export function Address() {
                     <input
                       type="text"
                       value={addressForm.number}
-                      onChange={(e) => setAddressForm({ ...addressForm, number: e.target.value })}
+                      onChange={(e) => updateField('number', e.target.value)}
                       className="w-full px-4 py-3 border border-gray-200 rounded-xl
                                  focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                     />
@@ -279,7 +163,7 @@ export function Address() {
                     <input
                       type="text"
                       value={addressForm.complement}
-                      onChange={(e) => setAddressForm({ ...addressForm, complement: e.target.value })}
+                      onChange={(e) => updateField('complement', e.target.value)}
                       placeholder="Apto, bloco..."
                       className="w-full px-4 py-3 border border-gray-200 rounded-xl
                                  focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
@@ -294,7 +178,7 @@ export function Address() {
                   <input
                     type="text"
                     value={addressForm.neighborhood}
-                    onChange={(e) => setAddressForm({ ...addressForm, neighborhood: e.target.value })}
+                    onChange={(e) => updateField('neighborhood', e.target.value)}
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl
                                focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                   />
@@ -307,7 +191,7 @@ export function Address() {
                   <input
                     type="text"
                     value={addressForm.city}
-                    onChange={(e) => setAddressForm({ ...addressForm, city: e.target.value })}
+                    onChange={(e) => updateField('city', e.target.value)}
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl
                                focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500"
                   />
@@ -344,18 +228,18 @@ export function Address() {
         <div className="bg-gray-50 rounded-xl p-4 space-y-2">
           <div className="flex justify-between text-gray-600">
             <span>Subtotal</span>
-            <span>{formatPrice(cartTotal)}</span>
+            <span>{formatCurrency(cartTotal)}</span>
           </div>
           <div className="flex justify-between text-gray-600">
             <span>Taxa de entrega</span>
             <span className={deliveryFee === 0 ? 'text-green-600' : ''}>
-              {deliveryFee === 0 ? 'Grátis' : formatPrice(deliveryFee)}
+              {deliveryFee === 0 ? 'Grátis' : formatCurrency(deliveryFee)}
             </span>
           </div>
           <div className="border-t border-gray-200 pt-2 mt-2">
             <div className="flex justify-between font-bold text-lg">
               <span>Total</span>
-              <span className="text-red-500">{formatPrice(total)}</span>
+              <span className="text-red-500">{formatCurrency(total)}</span>
             </div>
           </div>
         </div>
@@ -364,12 +248,8 @@ export function Address() {
       {/* Footer */}
       <div className="p-4 border-t border-gray-100 bg-white safe-area-bottom">
         <button
-          onClick={handleAdvance}
-          disabled={
-            (method === 'delivery' && !showAddressForm && cep.replace(/\D/g, '').length < 8) ||
-            isLoadingCep ||
-            (method === 'delivery' && showAddressForm && (!addressForm.street || !addressForm.number || !addressForm.neighborhood || !addressForm.city))
-          }
+          onClick={() => void handleAdvance()}
+          disabled={!canAdvance}
           className="w-full bg-red-500 text-white py-4 rounded-xl font-semibold text-lg
                      hover:bg-red-600 transition-all duration-200 active:scale-[0.98]
                      shadow-lg flex items-center justify-center gap-3

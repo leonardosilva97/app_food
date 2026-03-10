@@ -1,10 +1,15 @@
 import { useEffect } from 'react';
-import { useApp } from '@/context/AppContext';
+import { useCart } from '@/hooks/useCart';
+import { useCheckout } from '@/hooks/useCheckout';
+import { useNavigation } from '@/hooks/useNavigation';
+import { formatCurrency } from '@/lib/formatters';
+import { PAYMENT_METHOD_LABELS } from '@/lib/presentation';
 import { Check, Clock, Home, ShoppingBag } from 'lucide-react';
 
 export function OrderSuccess() {
-  const { state, navigateTo, clearCart } = useApp();
-  const order = state.currentOrder;
+  const { clearCart } = useCart();
+  const { currentOrder: order } = useCheckout();
+  const { navigateTo } = useNavigation();
 
   useEffect(() => {
     // Auto redirect after 10 seconds
@@ -70,21 +75,11 @@ export function OrderSuccess() {
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-gray-500">Pagamento</span>
-            <span className="text-gray-900 font-medium">
-              {order.paymentMethod === 'cash' && 'Dinheiro'}
-              {order.paymentMethod === 'credit' && 'Cartão de Crédito'}
-              {order.paymentMethod === 'debit' && 'Cartão de Débito'}
-              {order.paymentMethod === 'pix' && 'PIX'}
-            </span>
+            <span className="text-gray-900 font-medium">{PAYMENT_METHOD_LABELS[order.paymentMethod]}</span>
           </div>
           <div className="flex justify-between text-lg font-bold pt-2 border-t border-gray-200">
             <span>Total</span>
-            <span className="text-red-500">
-              {new Intl.NumberFormat('pt-BR', {
-                style: 'currency',
-                currency: 'BRL',
-              }).format(order.total)}
-            </span>
+            <span className="text-red-500">{formatCurrency(order.total)}</span>
           </div>
         </div>
       </div>

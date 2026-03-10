@@ -1,6 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { useApp } from '@/context/AppContext';
 import { categories, products } from '@/data/products';
+import { useActiveCategoryTracker } from '@/hooks/useCategorySync';
 import { ProductCard } from './ProductCard';
 import { Package, Beef, Sandwich, Croissant, CupSoda, IceCream } from 'lucide-react';
 
@@ -14,31 +13,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 export function Menu() {
-  const { state, selectCategory } = useApp();
-  const categoryRefs = useRef<Record<string, HTMLElement>>({});
-
-  // Track scroll position to update active category
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollPosition = window.scrollY + 150;
-      
-      for (const category of categories) {
-        const element = categoryRefs.current[category.id];
-        if (element) {
-          const { offsetTop, offsetHeight } = element;
-          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            if (state.selectedCategory !== category.id) {
-              selectCategory(category.id);
-            }
-            break;
-          }
-        }
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [state.selectedCategory, selectCategory]);
+  const { registerCategorySection } = useActiveCategoryTracker();
 
   const groupedProducts = categories.map(category => ({
     category,
@@ -65,9 +40,7 @@ export function Menu() {
             <section
               key={category.id}
               id={`category-${category.id}`}
-              ref={(el) => {
-                if (el) categoryRefs.current[category.id] = el;
-              }}
+              ref={registerCategorySection(category.id)}
               className="scroll-mt-32"
             >
               <div className="flex items-center gap-2 mb-4">

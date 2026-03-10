@@ -1,4 +1,4 @@
-import { AppProvider, useApp } from '@/context/AppContext';
+import { AppProvider } from '@/context/AppContext';
 import { Header } from '@/components/Header';
 import { CategoryNav } from '@/components/CategoryNav';
 import { BottomNav } from '@/components/BottomNav';
@@ -10,13 +10,14 @@ import { Confirmation } from '@/components/Confirmation';
 import { OrderSuccess } from '@/components/OrderSuccess';
 import { Login } from '@/components/Login';
 import { Orders } from '@/components/Orders';
+import { useNavigation } from '@/hooks/useNavigation';
 import './App.css';
 
 function AppContent() {
-  const { state } = useApp();
+  const { currentView } = useNavigation();
 
   const renderView = () => {
-    switch (state.currentView) {
+    switch (currentView) {
       case 'menu':
         return (
           <>

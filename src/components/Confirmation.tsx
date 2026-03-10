@@ -1,46 +1,34 @@
-import { useState } from 'react';
-import { useApp } from '@/context/AppContext';
-import { ArrowLeft, MapPin, Store, User, Phone, CreditCard, FileText, Check, ChevronRight } from 'lucide-react';
 import { storeInfo } from '@/data/products';
+import { useConfirmationForm } from '@/hooks/useConfirmationForm';
+import { formatCurrency } from '@/lib/formatters';
+import { ArrowLeft, MapPin, Store, User, Phone, CreditCard, FileText, Check, ChevronRight } from 'lucide-react';
 import type { PaymentMethod } from '@/types';
 
 export function Confirmation() {
-  const { state, navigateTo, setUser, setPaymentMethod, createOrder, cartTotal } = useApp();
-  
-  const [name, setName] = useState(state.user.name);
-  const [phone, setPhone] = useState(state.user.phone);
-  const [payment, setPayment] = useState<PaymentMethod>(state.paymentMethod);
-  const [observation, setObservation] = useState('');
-  const [eatOnSite, setEatOnSite] = useState(false);
-  const [registerUser, setRegisterUser] = useState(false);
-  const [showPaymentOptions, setShowPaymentOptions] = useState(false);
-
-  const handleBack = () => {
-    navigateTo('address');
-  };
-
-  const handleSubmit = () => {
-    if (!name.trim() || !phone.trim()) {
-      alert('Por favor, preencha seu nome e telefone');
-      return;
-    }
-
-    setUser({ name, phone });
-    setPaymentMethod(payment);
-    
-    createOrder();
-    navigateTo('success');
-  };
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(price);
-  };
-
-  const deliveryFee = state.deliveryMethod === 'delivery' ? 5.0 : 0;
-  const total = cartTotal + deliveryFee;
+  const {
+    items,
+    deliveryMethod,
+    address,
+    name,
+    phone,
+    payment,
+    observation,
+    eatOnSite,
+    registerUser,
+    showPaymentOptions,
+    total,
+    cartTotal,
+    deliveryFee,
+    setName,
+    setPhone,
+    setPayment,
+    setObservation,
+    setEatOnSite,
+    setRegisterUser,
+    setShowPaymentOptions,
+    handleBack,
+    handleSubmit,
+  } = useConfirmationForm();
 
   const paymentOptions: { value: PaymentMethod; label: string; icon: string }[] = [
     { value: 'cash', label: 'Dinheiro', icon: '💵' },
@@ -68,10 +56,10 @@ export function Confirmation() {
         <div className="bg-gray-50 rounded-xl p-4">
           <div className="flex items-center justify-between mb-3">
             <h3 className="font-semibold text-gray-900">
-              {state.deliveryMethod === 'delivery' ? 'Entrega' : 'Retirada'}
+              {deliveryMethod === 'delivery' ? 'Entrega' : 'Retirada'}
             </h3>
             <button
-              onClick={() => navigateTo('address')}
+              onClick={handleBack}
               className="text-red-500 text-sm font-medium hover:underline"
             >
               Alterar
@@ -79,18 +67,18 @@ export function Confirmation() {
           </div>
           
           <div className="flex items-start gap-3">
-            {state.deliveryMethod === 'delivery' ? (
+            {deliveryMethod === 'delivery' ? (
               <>
                 <MapPin className="w-5 h-5 text-gray-400 mt-0.5" />
                 <div>
                   <p className="text-gray-900">
-                    {state.address?.street}, {state.address?.number}
+                    {address?.street}, {address?.number}
                   </p>
-                  {state.address?.complement && (
-                    <p className="text-gray-500 text-sm">{state.address.complement}</p>
+                  {address?.complement && (
+                    <p className="text-gray-500 text-sm">{address.complement}</p>
                   )}
                   <p className="text-gray-500 text-sm">
-                    {state.address?.neighborhood}, {state.address?.city}
+                    {address?.neighborhood}, {address?.city}
                   </p>
                 </div>
               </>
@@ -133,7 +121,7 @@ export function Confirmation() {
             <input
               type="tel"
               value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
+              onChange={(e) => setPhone(e.target.value)}
               placeholder="(00) 00000-0000"
               className="w-full px-4 py-3 border border-gray-200 rounded-xl
                          focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500
@@ -156,10 +144,10 @@ export function Confirmation() {
                          hover:bg-gray-100 transition-colors"
             >
               <span className="text-2xl">
-                {paymentOptions.find(p => p.value === payment)?.icon}
+                {paymentOptions.find((option) => option.value === payment)?.icon}
               </span>
               <span className="flex-1 text-left text-gray-700">
-                {paymentOptions.find(p => p.value === payment)?.label}
+                {paymentOptions.find((option) => option.value === payment)?.label}
               </span>
               <ChevronRight className="w-5 h-5 text-gray-400" />
             </button>
@@ -211,7 +199,7 @@ export function Confirmation() {
         </div>
 
         {/* Options */}
-        {state.deliveryMethod === 'pickup' && (
+        {deliveryMethod === 'pickup' && (
           <label className="flex items-center gap-3 p-4 bg-gray-50 rounded-xl cursor-pointer">
             <input
               type="checkbox"
@@ -238,29 +226,29 @@ export function Confirmation() {
         {/* Order Summary */}
         <div className="bg-gray-50 rounded-xl p-4 space-y-2">
           <h3 className="font-semibold text-gray-900 mb-3">Resumo do Pedido</h3>
-          
-          {state.cart.map((item) => (
+        
+          {items.map((item) => (
             <div key={item.id} className="flex justify-between text-sm text-gray-600">
               <span>{item.quantity}x {item.name}</span>
-              <span>{formatPrice(item.price * item.quantity)}</span>
+              <span>{formatCurrency(item.price * item.quantity)}</span>
             </div>
           ))}
           
           <div className="border-t border-gray-200 pt-2 mt-2 space-y-2">
             <div className="flex justify-between text-gray-600">
               <span>Subtotal</span>
-              <span>{formatPrice(cartTotal)}</span>
+              <span>{formatCurrency(cartTotal)}</span>
             </div>
             <div className="flex justify-between text-gray-600">
               <span>Taxa de entrega</span>
               <span className={deliveryFee === 0 ? 'text-green-600' : ''}>
-                {deliveryFee === 0 ? 'Grátis' : formatPrice(deliveryFee)}
+                {deliveryFee === 0 ? 'Grátis' : formatCurrency(deliveryFee)}
               </span>
             </div>
             <div className="border-t border-gray-200 pt-2">
               <div className="flex justify-between font-bold text-lg">
                 <span>Total</span>
-                <span className="text-red-500">{formatPrice(total)}</span>
+                <span className="text-red-500">{formatCurrency(total)}</span>
               </div>
             </div>
           </div>
@@ -279,7 +267,7 @@ export function Confirmation() {
         >
           <span>Enviar Pedido</span>
           <span className="bg-white/20 px-3 py-1 rounded-lg">
-            {formatPrice(total)}
+            {formatCurrency(total)}
           </span>
         </button>
       </div>

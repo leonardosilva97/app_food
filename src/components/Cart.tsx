@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { useCart } from '@/hooks/useCart';
+import { useNavigation } from '@/hooks/useNavigation';
+import { formatCurrency } from '@/lib/formatters';
+import { getCategoryEmoji } from '@/lib/presentation';
 import { ArrowLeft, Minus, Plus, Trash2, Tag, ChevronRight } from 'lucide-react';
 
 export function Cart() {
-  const { state, navigateTo, updateQuantity, removeFromCart, cartTotal } = useApp();
+  const { items, updateQuantity, removeFromCart, cartTotal, cartCount } = useCart();
+  const { navigateTo } = useNavigation();
   const [couponCode, setCouponCode] = useState('');
   const [showCouponInput, setShowCouponInput] = useState(false);
 
@@ -15,13 +19,6 @@ export function Cart() {
     navigateTo('address');
   };
 
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(price);
-  };
-
   const applyCoupon = () => {
     // Simulação de cupom
     if (couponCode.toLowerCase() === 'stop10') {
@@ -31,7 +28,7 @@ export function Cart() {
     }
   };
 
-  if (state.cart.length === 0) {
+  if (items.length === 0) {
     return (
       <div className="fixed inset-0 z-50 bg-white flex flex-col">
         <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-100">
@@ -74,7 +71,7 @@ export function Cart() {
         </button>
         <span className="font-semibold text-gray-900">Seu Pedido</span>
         <span className="ml-auto text-sm text-gray-500">
-          {state.cart.reduce((acc, item) => acc + item.quantity, 0)} itens
+          {cartCount} itens
         </span>
       </div>
 
@@ -82,21 +79,14 @@ export function Cart() {
       <div className="flex-1 overflow-y-auto">
         {/* Items List */}
         <div className="p-4 space-y-4">
-          {state.cart.map((item) => (
+          {items.map((item) => (
             <div 
               key={item.id} 
               className="bg-gray-50 rounded-xl p-4 flex gap-3 animate-in fade-in slide-in-from-right"
             >
               {/* Product Image */}
               <div className="w-16 h-16 bg-white rounded-lg flex items-center justify-center flex-shrink-0">
-                <span className="text-2xl">
-                  {item.category === 'hamburgers' && '🍔'}
-                  {item.category === 'hotdogs' && '🌭'}
-                  {item.category === 'combos' && '📦'}
-                  {item.category === 'portions' && '🍟'}
-                  {item.category === 'drinks' && '🥤'}
-                  {item.category === 'desserts' && '🍦'}
-                </span>
+                <span className="text-2xl">{getCategoryEmoji(item.category)}</span>
               </div>
 
               {/* Product Info */}
@@ -140,8 +130,8 @@ export function Cart() {
 
                   {/* Price */}
                   <div className="text-right">
-                    <p className="font-bold text-gray-900">{formatPrice(item.price * item.quantity)}</p>
-                    <p className="text-xs text-gray-500">{formatPrice(item.price)} cada</p>
+                    <p className="font-bold text-gray-900">{formatCurrency(item.price * item.quantity)}</p>
+                    <p className="text-xs text-gray-500">{formatCurrency(item.price)} cada</p>
                   </div>
                 </div>
               </div>
@@ -187,7 +177,7 @@ export function Cart() {
           <div className="bg-gray-50 rounded-xl p-4 space-y-2">
             <div className="flex justify-between text-gray-600">
               <span>Subtotal</span>
-              <span>{formatPrice(cartTotal)}</span>
+              <span>{formatCurrency(cartTotal)}</span>
             </div>
             <div className="flex justify-between text-gray-600">
               <span>Taxa de entrega</span>
@@ -196,7 +186,7 @@ export function Cart() {
             <div className="border-t border-gray-200 pt-2 mt-2">
               <div className="flex justify-between font-bold text-lg">
                 <span>Total</span>
-                <span className="text-red-500">{formatPrice(cartTotal)}</span>
+                <span className="text-red-500">{formatCurrency(cartTotal)}</span>
               </div>
             </div>
           </div>
@@ -224,7 +214,7 @@ export function Cart() {
         >
           <span>Avançar</span>
           <span className="bg-white/20 px-3 py-1 rounded-lg">
-            {formatPrice(cartTotal)}
+            {formatCurrency(cartTotal)}
           </span>
         </button>
       </div>

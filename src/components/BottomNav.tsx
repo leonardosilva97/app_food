@@ -1,18 +1,15 @@
-import { useApp } from '@/context/AppContext';
+import { useCart } from '@/hooks/useCart';
+import { useNavigation } from '@/hooks/useNavigation';
+import { formatCurrency } from '@/lib/formatters';
+import type { ViewType } from '@/types';
 import { BookOpen, User, ShoppingBag, ChevronRight } from 'lucide-react';
 
 export function BottomNav() {
-  const { state, navigateTo, cartTotal, cartCount } = useApp();
+  const { currentView, navigateTo } = useNavigation();
+  const { items, cartTotal, cartCount } = useCart();
 
   // Show checkout button when cart has items and we're on menu
-  const showCheckoutButton = state.cart.length > 0 && state.currentView === 'menu';
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(price);
-  };
+  const showCheckoutButton = items.length > 0 && currentView === 'menu';
 
   if (showCheckoutButton) {
     return (
@@ -35,7 +32,7 @@ export function BottomNav() {
               <span>Finalizar Pedido</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-xl font-bold">{formatPrice(cartTotal)}</span>
+              <span className="text-xl font-bold">{formatCurrency(cartTotal)}</span>
               <ChevronRight className="w-5 h-5" />
             </div>
           </button>
@@ -45,11 +42,11 @@ export function BottomNav() {
   }
 
   // Don't show bottom nav on certain views
-  if (['cart', 'address', 'confirmation', 'success', 'product-detail'].includes(state.currentView)) {
+  if (['cart', 'address', 'confirmation', 'success', 'product-detail'].includes(currentView)) {
     return null;
   }
 
-  const navItems = [
+  const navItems: { id: ViewType; label: string; icon: typeof BookOpen }[] = [
     { id: 'menu', label: 'Cardápio', icon: BookOpen },
     { id: 'orders', label: 'Pedidos', icon: ShoppingBag },
     { id: 'login', label: 'Login', icon: User },
@@ -60,12 +57,12 @@ export function BottomNav() {
       <div className="flex items-center justify-around h-16">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const isActive = state.currentView === item.id;
+          const isActive = currentView === item.id;
           
           return (
             <button
               key={item.id}
-              onClick={() => navigateTo(item.id as any)}
+              onClick={() => navigateTo(item.id)}
               className={`flex flex-col items-center justify-center flex-1 h-full
                          transition-all duration-200 active:scale-95 ${
                 isActive ? 'text-red-500' : 'text-gray-400 hover:text-gray-300'

@@ -59,6 +59,26 @@ export interface Order {
   orderNumber?: string;
 }
 
+export interface NavigationState {
+  currentView: ViewType;
+  selectedCategory: string | null;
+  selectedProduct: Product | null;
+}
+
+export interface SessionState {
+  user: User;
+}
+
+export interface CheckoutState {
+  deliveryMethod: DeliveryMethod;
+  address: Address | null;
+  paymentMethod: PaymentMethod;
+  orderObservation: string;
+  eatOnSite: boolean;
+  registerUser: boolean;
+  currentOrder: Order | null;
+}
+
 export type ViewType = 
   | 'menu' 
   | 'product-detail' 
@@ -70,10 +90,21 @@ export type ViewType =
   | 'orders';
 
 export interface AppState {
-  currentView: ViewType;
-  selectedCategory: string | null;
-  selectedProduct: Product | null;
+  navigation: NavigationState;
+  cart: CartItem[];
+  session: SessionState;
+  checkout: CheckoutState;
+}
+
+export interface PersistedAppState {
   cart: CartItem[];
   user: User;
-  order: Partial<Order>;
+  address: Address | null;
+}
+
+export interface AuthFormData {
+  name: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
 }

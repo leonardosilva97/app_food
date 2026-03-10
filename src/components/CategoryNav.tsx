@@ -1,6 +1,5 @@
-import { useRef, useEffect } from 'react';
-import { useApp } from '@/context/AppContext';
 import { categories } from '@/data/products';
+import { useCategoryNavigation } from '@/hooks/useCategorySync';
 import { Package, Beef, Sandwich, Croissant, CupSoda, IceCream } from 'lucide-react';
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -13,35 +12,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 export function CategoryNav() {
-  const { state, selectCategory } = useApp();
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  // Scroll to selected category
-  useEffect(() => {
-    if (state.selectedCategory && scrollRef.current) {
-      const selectedButton = scrollRef.current.querySelector(`[data-category="${state.selectedCategory}"]`);
-      if (selectedButton) {
-        selectedButton.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-      }
-    }
-  }, [state.selectedCategory]);
-
-  const handleCategoryClick = (categoryId: string) => {
-    selectCategory(categoryId === state.selectedCategory ? null : categoryId);
-    
-    // Scroll to category section
-    const element = document.getElementById(`category-${categoryId}`);
-    if (element) {
-      const headerOffset = 120;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.pageYOffset - headerOffset;
-      
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-    }
-  };
+  const { scrollRef, selectedCategory, handleCategoryClick } = useCategoryNavigation();
 
   return (
     <div className="sticky top-[88px] z-40 bg-white border-b border-gray-100 shadow-sm">
@@ -52,7 +23,7 @@ export function CategoryNav() {
       >
         {categories.map((category) => {
           const Icon = iconMap[category.icon];
-          const isActive = state.selectedCategory === category.id;
+          const isActive = selectedCategory === category.id;
           
           return (
             <button

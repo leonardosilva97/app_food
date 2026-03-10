@@ -1,36 +1,22 @@
-import { useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { useProductDetail } from '@/hooks/useProductDetail';
+import { formatCurrency } from '@/lib/formatters';
+import { getCategoryEmoji } from '@/lib/presentation';
 import { ArrowLeft, Minus, Plus } from 'lucide-react';
 
 export function ProductDetail() {
-  const { state, navigateTo, addToCart } = useApp();
-  const { selectedProduct } = state;
-  
-  const [quantity, setQuantity] = useState(1);
-  const [observation, setObservation] = useState('');
+  const {
+    selectedProduct,
+    quantity,
+    observation,
+    totalPrice,
+    handleBack,
+    handleAddToCart,
+    increaseQuantity,
+    decreaseQuantity,
+    setObservation,
+  } = useProductDetail();
 
   if (!selectedProduct) return null;
-
-  const handleAddToCart = () => {
-    addToCart(selectedProduct, quantity, observation);
-    navigateTo('menu');
-  };
-
-  const handleBack = () => {
-    navigateTo('menu');
-  };
-
-  const increaseQuantity = () => setQuantity(prev => prev + 1);
-  const decreaseQuantity = () => setQuantity(prev => Math.max(1, prev - 1));
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(price);
-  };
-
-  const totalPrice = selectedProduct.price * quantity;
 
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col animate-in slide-in-from-bottom duration-300">
@@ -50,14 +36,7 @@ export function ProductDetail() {
         {/* Product Image */}
         <div className="w-full h-64 bg-gradient-to-br from-gray-100 to-gray-200 
                         flex items-center justify-center">
-          <span className="text-8xl">
-            {selectedProduct.category === 'hamburgers' && '🍔'}
-            {selectedProduct.category === 'hotdogs' && '🌭'}
-            {selectedProduct.category === 'combos' && '📦'}
-            {selectedProduct.category === 'portions' && '🍟'}
-            {selectedProduct.category === 'drinks' && '🥤'}
-            {selectedProduct.category === 'desserts' && '🍦'}
-          </span>
+          <span className="text-8xl">{getCategoryEmoji(selectedProduct.category)}</span>
         </div>
 
         <div className="p-4 space-y-6">
@@ -66,7 +45,7 @@ export function ProductDetail() {
             <h1 className="text-2xl font-bold text-gray-900">{selectedProduct.name}</h1>
             <p className="text-gray-500 mt-2">{selectedProduct.description}</p>
             <p className="text-red-500 font-bold text-2xl mt-3">
-              {formatPrice(selectedProduct.price)}
+              {formatCurrency(selectedProduct.price)}
             </p>
           </div>
 
@@ -127,7 +106,7 @@ export function ProductDetail() {
         >
           <span>Adicionar</span>
           <span className="bg-white/20 px-3 py-1 rounded-lg">
-            {formatPrice(totalPrice)}
+            {formatCurrency(totalPrice)}
           </span>
         </button>
       </div>

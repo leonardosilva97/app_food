@@ -1,49 +1,17 @@
-import { useState } from 'react';
-import { useApp } from '@/context/AppContext';
+import { useLoginForm } from '@/hooks/useLoginForm';
 import { ArrowLeft, User, Lock, Eye, EyeOff, Phone } from 'lucide-react';
 
 export function Login() {
-  const { navigateTo, setUser } = useApp();
-  const [isRegister, setIsRegister] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [formData, setFormData] = useState({
-    name: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-  });
-
-  const handleBack = () => {
-    navigateTo('menu');
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    
-    if (isRegister) {
-      if (formData.password !== formData.confirmPassword) {
-        alert('As senhas não coincidem');
-        return;
-      }
-      
-      setUser({
-        name: formData.name,
-        phone: formData.phone,
-        isLogged: true,
-      });
-      alert('Cadastro realizado com sucesso!');
-    } else {
-      // Simulação de login
-      setUser({
-        name: formData.name || 'Cliente',
-        phone: formData.phone,
-        isLogged: true,
-      });
-      alert('Login realizado com sucesso!');
-    }
-    
-    navigateTo('menu');
-  };
+  const {
+    isRegister,
+    showPassword,
+    formData,
+    handleBack,
+    handleSubmit,
+    toggleRegisterMode,
+    togglePasswordVisibility,
+    updateField,
+  } = useLoginForm();
 
   return (
     <div className="fixed inset-0 z-50 bg-white flex flex-col animate-in slide-in-from-right duration-300">
@@ -85,7 +53,7 @@ export function Login() {
                 <input
                   type="text"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) => updateField('name', e.target.value)}
                   placeholder="Digite seu nome"
                   className="w-full px-4 py-3 pl-11 border border-gray-200 rounded-xl
                              focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500
@@ -105,7 +73,7 @@ export function Login() {
               <input
                 type="tel"
                 value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '').slice(0, 11) })}
+                onChange={(e) => updateField('phone', e.target.value)}
                 placeholder="(00) 00000-0000"
                 className="w-full px-4 py-3 pl-11 border border-gray-200 rounded-xl
                            focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500
@@ -124,7 +92,7 @@ export function Login() {
               <input
                 type={showPassword ? 'text' : 'password'}
                 value={formData.password}
-                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                onChange={(e) => updateField('password', e.target.value)}
                 placeholder="Digite sua senha"
                 className="w-full px-4 py-3 pl-11 pr-11 border border-gray-200 rounded-xl
                            focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500
@@ -134,7 +102,7 @@ export function Login() {
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
               <button
                 type="button"
-                onClick={() => setShowPassword(!showPassword)}
+                onClick={togglePasswordVisibility}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
               >
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -151,7 +119,7 @@ export function Login() {
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={formData.confirmPassword}
-                  onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
+                  onChange={(e) => updateField('confirmPassword', e.target.value)}
                   placeholder="Confirme sua senha"
                   className="w-full px-4 py-3 pl-11 border border-gray-200 rounded-xl
                              focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500
@@ -179,7 +147,7 @@ export function Login() {
             {isRegister ? 'Já tem uma conta?' : 'Ainda não tem conta?'}
           </p>
           <button
-            onClick={() => setIsRegister(!isRegister)}
+            onClick={toggleRegisterMode}
             className="text-red-500 font-medium text-sm mt-1 hover:underline"
           >
             {isRegister ? 'Fazer login' : 'Criar conta'}

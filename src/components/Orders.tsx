@@ -1,57 +1,14 @@
-import { useApp } from '@/context/AppContext';
-import { ArrowLeft, Clock, CheckCircle, ChefHat, Package, Home } from 'lucide-react';
-
-interface MockOrder {
-  id: string;
-  date: string;
-  items: string[];
-  total: number;
-  status: 'delivered' | 'preparing' | 'ready' | 'pending';
-}
-
-const mockOrders: MockOrder[] = [
-  {
-    id: '123456',
-    date: '05/02/2026',
-    items: ['STOP Burguer', 'Batata Frita G', 'Refrigerante 2L'],
-    total: 51.80,
-    status: 'delivered',
-  },
-  {
-    id: '123455',
-    date: '01/02/2026',
-    items: ['Combo Casal'],
-    total: 49.90,
-    status: 'delivered',
-  },
-  {
-    id: '123454',
-    date: '28/01/2026',
-    items: ['Dog Completo', 'Milk Shake 500ml'],
-    total: 38.80,
-    status: 'delivered',
-  },
-];
-
-const statusConfig = {
-  pending: { label: 'Pendente', icon: Clock, color: 'text-yellow-600 bg-yellow-100' },
-  preparing: { label: 'Preparando', icon: ChefHat, color: 'text-blue-600 bg-blue-100' },
-  ready: { label: 'Pronto', icon: Package, color: 'text-purple-600 bg-purple-100' },
-  delivered: { label: 'Entregue', icon: CheckCircle, color: 'text-green-600 bg-green-100' },
-};
+import { useNavigation } from '@/hooks/useNavigation';
+import { useOrders } from '@/hooks/useOrders';
+import { formatCurrency } from '@/lib/formatters';
+import { ArrowLeft, Home } from 'lucide-react';
 
 export function Orders() {
-  const { navigateTo } = useApp();
+  const { navigateTo } = useNavigation();
+  const { orders, statusConfig } = useOrders();
 
   const handleBack = () => {
     navigateTo('menu');
-  };
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('pt-BR', {
-      style: 'currency',
-      currency: 'BRL',
-    }).format(price);
   };
 
   return (
@@ -69,7 +26,7 @@ export function Orders() {
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-4">
-        {mockOrders.length === 0 ? (
+        {orders.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full">
             <div className="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mb-4">
               <Home className="w-10 h-10 text-gray-400" />
@@ -88,7 +45,7 @@ export function Orders() {
           </div>
         ) : (
           <div className="space-y-4 max-w-2xl mx-auto">
-            {mockOrders.map((order) => {
+            {orders.map((order) => {
               const status = statusConfig[order.status];
               const StatusIcon = status.icon;
               
@@ -117,7 +74,7 @@ export function Orders() {
 
                   <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
                     <span className="font-bold text-lg text-gray-900">
-                      {formatPrice(order.total)}
+                      {formatCurrency(order.total)}
                     </span>
                     <button
                       onClick={() => alert('Funcionalidade em desenvolvimento')}

@@ -1,17 +1,16 @@
-import { useApp } from '@/context/AppContext';
 import { storeInfo } from '@/data/products';
+import { useCart } from '@/hooks/useCart';
+import { useNavigation } from '@/hooks/useNavigation';
+import { useStoreStatus } from '@/hooks/useStoreStatus';
 import { Clock, MapPin, Phone, ShoppingBag, ArrowLeft } from 'lucide-react';
 
 export function Header() {
-  const { state, navigateTo, cartCount } = useApp();
-  
-  const isOpen = () => {
-    const hour = new Date().getHours();
-    return hour >= 17 && hour < 23;
-  };
+  const { currentView, navigateTo } = useNavigation();
+  const { cartCount, items } = useCart();
+  const { isOpen } = useStoreStatus();
 
-  const showBackButton = state.currentView !== 'menu' && state.currentView !== 'success';
-  const showCartButton = state.cart.length > 0 && state.currentView === 'menu';
+  const showBackButton = currentView !== 'menu' && currentView !== 'success';
+  const showCartButton = items.length > 0 && currentView === 'menu';
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -49,11 +48,11 @@ export function Header() {
           <div className="flex items-center gap-2">
             {!showBackButton && (
               <div className={`px-2 py-1 rounded-full text-xs font-medium ${
-                isOpen() 
+                isOpen 
                   ? 'bg-green-100 text-green-700' 
                   : 'bg-red-100 text-red-700'
               }`}>
-                {isOpen() ? 'Aberto' : 'Fechado'}
+                {isOpen ? 'Aberto' : 'Fechado'}
               </div>
             )}
             
